@@ -7,7 +7,27 @@ html, body {
   margin: 0;
   min-height: 100vh;
 }
-body { padding: 12px 16px 40px; }
+body {
+  max-width: 1440px;      /* Оптимальная ширина для десктопа. Можно уменьшить до 1200px для ещё большей компактности. */
+  margin-left: auto;     /* Центрируем контейнер по горизонтали */
+  margin-right: auto;
+  padding-left: 24px;    /* Немного увеличиваем боковые отступы для баланса */
+  padding-right: 24px;
+}
+
+/* 2. Дополнительная страховка для очень широких мониторов (опционально) */
+@media (min-width: 1600px) {
+  body {
+    max-width: 1320px;   /* Можно сделать ещё уже, если нужно */
+  }
+}
+
+/* 3. Чтобы таблица и её grid-строки не растягивались сверх меры */
+.tbl-head,
+.tbl-body,
+.tbl-row {
+  max-width: 100%;
+}
 
 .top {
   display: flex;
