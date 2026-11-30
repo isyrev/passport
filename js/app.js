@@ -180,6 +180,7 @@
         '</span></div>';
     }
 
+    output.style.setProperty('--cols', colCount);
     output.innerHTML = html;
   }
 
