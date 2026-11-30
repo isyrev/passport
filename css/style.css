@@ -1,8 +1,8 @@
 /* ============================================================
-   ТЕМА / ПЕРЕМЕННЫЕ
+   ПЕРЕМЕННЫЕ
    ============================================================ */
 :root {
-  --bg:            #f1f4f9;
+  --bg:            #eef2f9;
   --bg-glow-1:     #dbeafe;
   --bg-glow-2:     #ede9fe;
   --surface:       #ffffff;
@@ -14,21 +14,22 @@
   --muted:         #64748b;
   --accent:        #2563eb;
   --accent-hover:  #1d4ed8;
-  --accent-soft:   #eff6ff;
   --danger:        #e11d48;
-  --radius-lg:     16px;
-  --radius:        12px;
+  --radius-lg:     14px;
+  --radius:        10px;
   --radius-sm:     8px;
   --shadow-sm:     0 1px 2px rgba(15, 23, 42, .06);
-  --shadow-md:     0 8px 30px rgba(15, 23, 42, .08);
+  --shadow-md:     0 6px 24px rgba(15, 23, 42, .07);
   --shadow-focus:  0 0 0 3px rgba(37, 99, 235, .18);
 
-  /* ВАЖНО: подгоните под число колонок в вашей таблице */
-  --cols: repeat(6, minmax(0, 1fr));
-  --row-gap: 10px;
+  /* 6 колонок: 5 полей + кнопка удаления */
+  --cols: minmax(0, 0.8fr) minmax(0, 1fr) minmax(0, 1.1fr)
+          minmax(0, 2fr)  minmax(0, 1.1fr) 40px;
+  --row-gap: 8px;
+  --pad:     clamp(8px, 1.4vh, 16px);
+  --gap-v:   clamp(6px, 1vh, 10px);
 }
 
-/* Тёмная тема — автоматически по системной настройке */
 @media (prefers-color-scheme: dark) {
   :root {
     --bg:            #0b1220;
@@ -36,29 +37,37 @@
     --bg-glow-2:     #1a1430;
     --surface:       #111a2b;
     --surface-2:     #0f1727;
-    --surface-3:     #16203400;
+    --surface-3:     #162034;
     --border:        #233045;
     --border-strong: #33415c;
     --text:          #e6edf7;
     --muted:         #93a3bb;
     --accent:        #4f8dff;
     --accent-hover:  #6ba1ff;
-    --accent-soft:   #16233c;
-    --shadow-md:     0 8px 30px rgba(0, 0, 0, .45);
+    --shadow-md:     0 6px 24px rgba(0, 0, 0, .5);
     --shadow-focus:  0 0 0 3px rgba(79, 141, 255, .25);
   }
 }
 
 /* ============================================================
-   БАЗА
+   БАЗА — фиксируем высоту, запрещаем скролл страницы
    ============================================================ */
 * { box-sizing: border-box; }
 
+html, body {
+  height: 100%;
+  margin: 0;
+  overflow: hidden;              /* страница не скроллится */
+}
+
 body {
-  min-height: 100vh;
-  margin: 0 auto;
-  padding: 40px 24px 64px;
-  max-width: 1280px;                 /* компактно на больших экранах */
+  height: 100vh;
+  height: 100dvh;                /* корректно на мобильных */
+  max-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-v);
+  padding: var(--pad);
   color: var(--text);
   background:
     radial-gradient(900px 400px at 10% -10%, var(--bg-glow-1), transparent 60%),
@@ -66,76 +75,103 @@ body {
     var(--bg);
   background-attachment: fixed;
   font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
-  font-size: 15px;
-  line-height: 1.5;
+  font-size: clamp(13px, 1.5vh, 15px);
+  line-height: 1.35;
   -webkit-font-smoothing: antialiased;
 }
 
-/* Заголовки страницы (если есть h1/h2) */
-body > h1,
-body > h2 {
-  margin: 0 0 24px;
-  font-size: clamp(22px, 2.4vw, 30px);
+/* ============================================================
+   ВЕРХНЯЯ ПАНЕЛЬ (шапка приложения)
+   ============================================================ */
+.app-header {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 4px;
+}
+
+.app-title {
+  margin: 0;
+  font-size: clamp(16px, 2vh, 22px);
   font-weight: 700;
   letter-spacing: -.02em;
 }
 
-/* ============================================================
-   ОБЩАЯ КАРТОЧКА-КОНТЕЙНЕР
-   ============================================================ */
-.tbl-head,
-.tbl-body {
-  background: var(--surface);
-  border: 1px solid var(--border);
-  box-shadow: var(--shadow-md);
+.app-actions {
+  display: flex;
+  gap: 8px;
 }
 
-/* Шапка таблицы — «прилипающая» полоса */
+/* ============================================================
+   ОСНОВНОЙ БЛОК: шапка таблицы + тело
+   ============================================================ */
+.app-main {
+  flex: 1 1 auto;
+  min-height: 0;                 /* ключевое: разрешаем сжатие */
+  display: flex;
+  flex-direction: column;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-md);
+  overflow: hidden;              /* обрезаем содержимое по карточке */
+}
+
+/* ---------- Шапка таблицы ---------- */
 .tbl-head {
-  position: sticky;
-  top: 0;
-  z-index: 20;
+  flex: 0 0 auto;
   display: grid;
   grid-template-columns: var(--cols);
   gap: var(--row-gap);
-  padding: 14px 20px;
-  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
-  border-bottom: 1px solid var(--border);
-  background: color-mix(in srgb, var(--surface) 88%, transparent);
-  backdrop-filter: saturate(180%) blur(10px);
-  font-size: 12px;
+  padding: 8px clamp(10px, 1.4vh, 16px);
+  font-size: 11px;
   font-weight: 600;
   letter-spacing: .06em;
   text-transform: uppercase;
   color: var(--muted);
+  background: var(--surface-2);
+  border-bottom: 1px solid var(--border);
 }
 
-/* Тело таблицы */
+/* ---------- Тело таблицы ---------- */
 .tbl-body {
-  border-top: none;
-  border-radius: 0 0 var(--radius-lg) var(--radius-lg);
-  padding: 12px;
+  flex: 1 1 0;
+  min-height: 0;
   display: flex;
   flex-direction: column;
-  gap: var(--row-gap);
-  overflow-x: auto;                  /* страховка на узких экранах */
+  gap: var(--gap-v);
+  padding: clamp(6px, 1vh, 10px);
+  overflow-y: auto;              /* страховка: если строк слишком много */
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-strong) transparent;
 }
 
-/* ============================================================
-   СТРОКА = ПЛАШКА
-   ============================================================ */
+.tbl-body::-webkit-scrollbar { width: 8px; }
+.tbl-body::-webkit-scrollbar-track { background: transparent; }
+.tbl-body::-webkit-scrollbar-thumb {
+  background: var(--border-strong);
+  border-radius: 99px;
+  border: 2px solid var(--surface);
+}
+
+/* ---------- Строка = гибкая плашка ---------- */
 .tbl-row {
+  flex: 1 1 0;
+  min-height: 34px;
+  max-height: 56px;
   display: grid;
   grid-template-columns: var(--cols);
   gap: var(--row-gap);
   align-items: center;
-  padding: 10px 12px;
-  min-width: 720px;                  /* чтобы колонки не схлопывались */
+  padding: 4px 10px;
   border: 1px solid transparent;
   border-radius: var(--radius);
   background: var(--surface-2);
   transition: background .15s ease, border-color .15s ease,
-              box-shadow .15s ease, transform .15s ease;
+              box-shadow .15s ease;
 }
 
 .tbl-row:hover {
@@ -144,160 +180,109 @@ body > h2 {
   box-shadow: var(--shadow-sm);
 }
 
-/* Подсветка строки, в которой сейчас вводят данные */
 .tbl-row:focus-within {
   background: var(--surface);
   border-color: var(--accent);
   box-shadow: var(--shadow-focus);
 }
 
-/* «Зебра» больше не нужна — уберите старый nth-child, если он есть */
-.tbl-row:nth-child(even) { background: var(--surface-2); }
-
 /* ============================================================
-   ПОЛЯ ВВОДА
+   ПОЛЯ ВВОДА — компактные, тянутся по высоте строки
    ============================================================ */
 .tbl-row input,
-.tbl-row select,
-.tbl-row textarea,
-input[type="text"],
-input[type="date"],
-input[type="number"],
-select {
+.tbl-row select {
   width: 100%;
   min-width: 0;
-  padding: 9px 12px;
+  height: clamp(26px, 3.6vh, 34px);
+  padding: 0 10px;
   font: inherit;
   color: var(--text);
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
   outline: none;
-  transition: border-color .15s ease, box-shadow .15s ease, background .15s ease;
+  transition: border-color .15s ease, box-shadow .15s ease;
   appearance: none;
 }
 
-.tbl-row input::placeholder,
-input::placeholder { color: var(--muted); opacity: .8; }
-
+.tbl-row input::placeholder { color: var(--muted); opacity: .75; }
 .tbl-row input:hover,
 .tbl-row select:hover { border-color: var(--border-strong); }
-
 .tbl-row input:focus,
-.tbl-row select:focus,
-.tbl-row textarea:focus,
-input:focus,
-select:focus {
+.tbl-row select:focus {
   border-color: var(--accent);
   box-shadow: var(--shadow-focus);
-  background: var(--surface);
 }
 
-/* Стрелочка у select */
-select {
-  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'><polyline points='6 9 12 15 18 9'/></svg>");
+.tbl-row select {
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='11' height='11' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'><polyline points='6 9 12 15 18 9'/></svg>");
   background-repeat: no-repeat;
-  background-position: right 10px center;
-  padding-right: 32px;
+  background-position: right 8px center;
+  padding-right: 26px;
 }
 
 /* ============================================================
    КНОПКИ
    ============================================================ */
-button,
-.btn {
+button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  padding: 10px 18px;
+  gap: 6px;
+  height: clamp(28px, 3.8vh, 36px);
+  padding: 0 14px;
   font: inherit;
   font-weight: 600;
+  font-size: clamp(12px, 1.4vh, 14px);
   color: #fff;
   background: var(--accent);
   border: 1px solid transparent;
   border-radius: var(--radius-sm);
   cursor: pointer;
-  transition: background .15s ease, transform .08s ease, box-shadow .15s ease;
+  transition: background .15s ease, transform .08s ease;
   box-shadow: 0 1px 2px rgba(37, 99, 235, .3);
 }
+button:hover { background: var(--accent-hover); }
+button:active { transform: translateY(1px); }
+button:focus-visible { outline: none; box-shadow: var(--shadow-focus); }
 
-button:hover,
-.btn:hover { background: var(--accent-hover); }
-
-button:active,
-.btn:active { transform: translateY(1px); }
-
-button:focus-visible,
-.btn:focus-visible { outline: none; box-shadow: var(--shadow-focus); }
-
-/* Вторичная кнопка */
-button.secondary,
-.btn.secondary {
+button.secondary {
   color: var(--text);
   background: var(--surface);
   border-color: var(--border);
   box-shadow: none;
 }
-button.secondary:hover,
-.btn.secondary:hover { background: var(--surface-3); }
+button.secondary:hover { background: var(--surface-3); }
 
-/* Кнопка-удаление */
-button.danger,
-.btn.danger { background: var(--danger); box-shadow: none; }
-
-/* ============================================================
-   СКРОЛЛБАР
-   ============================================================ */
-.tbl-body::-webkit-scrollbar { height: 10px; }
-.tbl-body::-webkit-scrollbar-track { background: transparent; }
-.tbl-body::-webkit-scrollbar-thumb {
-  background: var(--border-strong);
-  border-radius: 99px;
-  border: 2px solid var(--surface);
+button.danger {
+  background: transparent;
+  color: var(--danger);
+  border-color: transparent;
+  box-shadow: none;
+  padding: 0;
+  width: 100%;
+  font-size: 15px;
 }
-.tbl-body::-webkit-scrollbar-thumb:hover { background: var(--muted); }
+button.danger:hover { background: rgba(225, 29, 72, .1); }
 
 /* ============================================================
    АДАПТИВ
    ============================================================ */
-
-/* Планшеты: чуть плотнее */
-@media (max-width: 1024px) {
-  body { padding: 24px 16px 48px; }
-  .tbl-head, .tbl-body { border-radius: var(--radius); }
-  .tbl-head { display: none; }       /* шапку прячем — на узком экране она не влезает */
-  .tbl-row { min-width: 0; }
+@media (max-width: 900px) {
+  .tbl-head { display: none; }
+  .tbl-row  { flex: 0 0 auto; max-height: none; }
 }
 
-/* Телефоны: строка превращается в карточку с подписями.
-   Требует атрибута data-label у каждой ячейки (см. HTML ниже).
-   Если размечать не хотите — оставьте горизонтальный скролл из .tbl-body. */
 @media (max-width: 640px) {
   .tbl-row {
     grid-template-columns: 1fr;
-    gap: 10px;
-    padding: 16px;
+    gap: 8px;
+    padding: 12px;
   }
-  .tbl-row > * {
-    position: relative;
-    padding-top: 18px;
-  }
-  .tbl-row > *::before {
-    content: attr(data-label);
-    position: absolute;
-    top: 0;
-    left: 0;
-    font-size: 11px;
-    font-weight: 600;
-    letter-spacing: .05em;
-    text-transform: uppercase;
-    color: var(--muted);
-  }
-  .tbl-row > *:empty { display: none; }
+  .tbl-row > * { height: clamp(30px, 4.4vh, 38px); }
+  .app-actions button { padding: 0 10px; }
 }
 
-/* Уважаем настройку «меньше анимации» */
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; animation: none !important; }
 }
