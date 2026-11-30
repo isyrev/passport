@@ -1,38 +1,48 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Извлечение № узлов с ЭП</title>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
-<link rel="stylesheet" href="css/style.css">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Passport — учёт</title>
+  <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
 
-<div id="dragOverlay"><span>Ну... Отпускай уже!</span></div>
+  <header class="app-header">
+    <h1 class="app-title">Учёт паспортов</h1>
+    <div class="app-actions">
+      <button type="button" class="secondary" id="addBtn">+ Добавить</button>
+      <button type="button" id="saveBtn">Сохранить</button>
+    </div>
+  </header>
 
-<header class="top">
-  <div class="brand">Извлечение № узлов с ЭП</div>
-  <div id="toolbar" class="toolbar hidden">
-    <span id="fileName" class="file-name"></span>
-    <label class="sel-label">Шаблон:
-      <select id="modeSelect"></select>
-    </label>
-    <button class="btn-reset" onclick="resetFile()">Сброс</button>
-  </div>
-</header>
+  <main class="app-main">
+    <div class="tbl-head">
+      <span>Серия</span>
+      <span>Номер</span>
+      <span>Дата выдачи</span>
+      <span>Кем выдан</span>
+      <span>Статус</span>
+      <span></span>
+    </div>
 
-<div id="dropZone">
-  <div class="drop-icon">📥</div>
-  <div class="drop-title">Паспорт ЭП сюда</div>
-  <div class="hint">принимаются ЭП только v.10</div>
-  <div id="status"></div>
-</div>
-<input type="file" id="fileInput" accept=".docx" style="display:none">
+    <div class="tbl-body" id="tbody">
+      <div class="tbl-row">
+        <input type="text"   placeholder="0000"   maxlength="4"  data-label="Серия">
+        <input type="text"   placeholder="000000" maxlength="6"  data-label="Номер">
+        <input type="date"                                         data-label="Дата выдачи">
+        <input type="text"   placeholder="ОВД ..."                 data-label="Кем выдан">
+        <select                                                    data-label="Статус">
+          <option>Активен</option>
+          <option>Утерян</option>
+          <option>Заменён</option>
+        </select>
+        <button type="button" class="danger" title="Удалить">✕</button>
+      </div>
+      <!-- Добавляйте строки сюда же, либо генерируйте их в JS через .tbl-row -->
+    </div>
+  </main>
 
-<div id="output"></div>
-
-<script src="js/parser.js"></script>
-<script src="js/app.js"></script>
+  <script src="js/script.js"></script>
 </body>
 </html>
