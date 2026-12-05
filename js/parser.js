@@ -500,38 +500,56 @@
     }
 
     /* ── Кабельная линия ──
-       unique cells after strip: label, №КЛ, Uном, L ОД+ТВ, №МКВ, L уд-я, L общ, №бар, Сростки
+       В XML заголовок и данные часто в разных строках:
+         header unique: label, №КЛ, Uном, L ОД+ТВ, №МКВ, L уд-я, L общ, №бар, Сростки
+         data   unique: №КЛ, Uном, L ОД+ТВ, №МКВ, L уд-я, L общ, №бар, Сростки
+       (метка «Кабельная линия» на data-строке после uniqueCells часто пропадает)
        fields: num, lOd, lObsh  (префиксы L- / Lобщ- добавляет UI через row.prefix)
     */
     var cable = { num: '-', lOd: '-', lObsh: '-' };
-    var cableRow = findRow(/Кабельная\s*линия/i);
-    if (cableRow >= 0) {
-      // data is usually on the same row or the next one
-      var candidates = [cableRow];
-      if (cableRow + 1 < T.length) candidates.push(cableRow + 1);
+    var cableHdr = findRow(/Кабельная\s*линия/i);
+    if (cableHdr >= 0) {
+      var candidates = [];
+      // сначала строка сразу после заголовка (типичный случай), потом сама строка
+      if (cableHdr + 1 < T.length) candidates.push(cableHdr + 1);
+      candidates.push(cableHdr);
       for (var ci = 0; ci < candidates.length; ci++) {
         var s = S(candidates[ci]);
-        // skip pure header row (has "№ КЛ" / Uном text)
-        if (s.indexOf('№ КЛ') >= 0 || /Uном/i.test(s.join(' '))) continue;
+        // пропуск чистого заголовка
+        if (s.indexOf('№ КЛ') >= 0 || /Uном\s*,?\s*В/i.test(s.join(' ')) || /L\s*ОД/i.test(s.join(' '))) continue;
+
         var num = '-', Lraw = '-', LobshRaw = '-';
-        // stable positional layout: [label, num, Unom, L_OD, MKV, L_ud, L_obsh, ...]
-        if (s.length >= 7) {
-          if (/^\d{6,}$/.test(String(s[1] || '').trim())) num = String(s[1]).trim();
-          if (/^\d+[.,‚]?\d*$/.test(String(s[3] || '').trim())) Lraw = String(s[3]).replace('‚', '.').replace(',', '.').trim();
-          if (/^\d+[.,‚]?\d*$/.test(String(s[6] || '').trim())) LobshRaw = String(s[6]).replace('‚', '.').replace(',', '.').trim();
+        var hasLabel = /Кабельная/i.test(String(s[0] || ''));
+        // data без метки: [num, Unom, L_OD, MKV, L_ud, L_obsh, bar, srostki]
+        // data с меткой:  [label, num, Unom, L_OD, MKV, L_ud, L_obsh, ...]
+        var iNum = hasLabel ? 1 : 0;
+        var iLod = hasLabel ? 3 : 2;
+        var iLob = hasLabel ? 6 : 5;
+
+        if (s.length > iNum && /^\d{6,}$/.test(String(s[iNum] || '').trim())) {
+          num = String(s[iNum]).trim();
         }
-        // fallback by scanning values if layout shifted
-        if (num === '-') {
+        if (s.length > iLod && /^\d+[.,‚]?\d*$/.test(String(s[iLod] || '').trim())) {
+          Lraw = String(s[iLod]).replace('‚', '.').replace(',', '.').trim();
+        }
+        if (s.length > iLob && /^\d+[.,‚]?\d*$/.test(String(s[iLob] || '').trim())) {
+          LobshRaw = String(s[iLob]).replace('‚', '.').replace(',', '.').trim();
+        }
+
+        // fallback по порядку чисел: num(6+), Unom, L_OD, MKV(6), L_ud, L_obsh, ...
+        if (num === '-' || Lraw === '-' || LobshRaw === '-') {
+          var nums = [];
           for (var j = 0; j < s.length; j++) {
-            var t = (s[j] || '').trim();
-            if (!t || t === '-' || /Кабельная/i.test(t)) continue;
-            if (/^\d{6,}$/.test(t) && num === '-') { num = t; continue; }
-            if (/^\d{2,5}$/.test(t)) {
-              if (Lraw === '-') { Lraw = t; continue; }
-              LobshRaw = t; // last short number tends to be L общ
-            }
+            var t = String(s[j] || '').trim();
+            if (/^\d+[.,‚]?\d*$/.test(t)) nums.push(t.replace('‚', '.').replace(',', '.'));
+          }
+          if (nums.length >= 6) {
+            if (num === '-' && /^\d{6,}$/.test(nums[0])) num = nums[0];
+            if (Lraw === '-') Lraw = nums[2];
+            if (LobshRaw === '-') LobshRaw = nums[5];
           }
         }
+
         if (num !== '-') {
           cable.num = ph(num);
           cable.lOd = Lraw !== '-' ? ph(Lraw) : '-';
