@@ -372,21 +372,68 @@
     clearDiamIfNoMufta(gz);
     clearDiamIfNoMufta(ms);
 
-    /* ── ОК + ШУ ── */
+    /* ── ОК + ШУ ──
+       raw cells (после strip leading empty):
+         0:ОК  1:type  2:num  3:priz  4:factory  5:ШУ  6:shuType  7:shuNum  8:shuPriz  9:factory
+       Важно: брать rawRows, а не uniqueCells — иначе пустые '-' схлопываются
+       и метка «ШУ» попадает в num/type.
+    */
     var okSlots = [
       { type: '-', num: '-', priz: '-', shuType: '-', shuNum: '-', shuPriz: '-' },
       { type: '-', num: '-', priz: '-', shuType: '-', shuNum: '-', shuPriz: '-' }
     ];
+    function isOkSerial(t) {
+      // заводской №: есть цифры, допускаются буквы и символы (/ - . и т.п.)
+      // отсекаем только точные метки колонок и пустышки
+      if (!t || t === '-' || t === '—' || t === '…') return false;
+      if (/^(ОК|Ок|ШУ|Тип|Приз|Завод)$/i.test(t)) return false;
+      if (/^\[\d+\]$/.test(t)) return false;
+      if (!/\d/.test(t)) return false;
+      // хотя бы одна цифра и длина ≥ 3
+      if (t.length < 3) return false;
+      return true;
+    }
+    function isOkType(t) {
+      if (!t || t === '-' || t === '—' || t === '…') return false;
+      // точные метки колонок — не тип (но «ШУ-73-…» / «АШУ-…» — валидные типы)
+      if (/^(ОК|Ок|ШУ|Тип|Приз|Завод|№)$/i.test(t)) return false;
+      if (/^\[\d+\]$/.test(t)) return false;
+      // тип обычно содержит буквы (АКОШП, БУШ, УШР, ШУ-73…)
+      if (!/[A-Za-zА-Яа-яЁё]/.test(t)) return false;
+      if (t.length < 2) return false;
+      return true;
+    }
+    function isOkPriz(t) {
+      return /^(Р|Н|К\/Р|К)$/i.test(t || '');
+    }
     var okRows = [];
     for (var i = 0; i < T.length; i++) {
       var s = S(i);
       if (s[0] === 'ОК' || s[0] === 'Ок') okRows.push(i);
     }
     for (var oi = 0; oi < Math.min(2, okRows.length); oi++) {
-      var s = S(okRows[oi]);
+      var ri = okRows[oi];
+      // raw с ведущими пустыми — убираем только leading empty
+      var raw = (rawRows && rawRows[ri]) ? rawRows[ri].slice() : (T[ri] || []).slice();
+      while (raw.length && raw[0] === '') raw.shift();
+      // ожидаем: ОК, type, num, priz, factory, ШУ, shuType, shuNum, shuPriz, factory
+      var type = ph(raw[1]);
+      var num = ph(raw[2]);
+      var priz = ph(raw[3]);
+      var shuType = ph(raw[6]);
+      var shuNum = ph(raw[7]);
+      var shuPriz = ph(raw[8]);
+
+      if (!isOkType(type)) type = '-';
+      if (!isOkSerial(num)) num = '-';
+      if (!isOkPriz(priz)) priz = '-';
+      if (!isOkType(shuType)) shuType = '-';
+      if (!isOkSerial(shuNum)) shuNum = '-';
+      if (!isOkPriz(shuPriz)) shuPriz = '-';
+
       okSlots[oi] = {
-        type: ph(s[1]), num: ph(s[2]), priz: ph(s[3]),
-        shuType: ph(s[6]), shuNum: ph(s[7]), shuPriz: ph(s[8])
+        type: type, num: num, priz: priz,
+        shuType: shuType, shuNum: shuNum, shuPriz: shuPriz
       };
     }
 
