@@ -159,7 +159,8 @@
         if (j < ids.length && ids[j] != null) {
           var isNum = (j === 0);
           var doCopy = copyMode === 'perCell' && copyCols.indexOf(j) >= 0;
-          html += '<div class="td">' + cellWithCopy(values[ids[j]], isNum, doCopy) + '</div>';
+          var pre = (row.prefix && row.prefix[j] && !isEmpty(values[ids[j]])) ? '<span class="pfx">' + esc(row.prefix[j]) + '</span>' : '';
+          html += '<div class="td">' + pre + cellWithCopy(values[ids[j]], isNum, doCopy) + '</div>';
         } else {
           html += '<div class="td"></div>';
         }

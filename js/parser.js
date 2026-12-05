@@ -497,41 +497,6 @@
       for (var pi = 0; pi < 8 && pi < ordered.length; pi++) {
         protSlots[pi] = ordered[pi];
       }
-      /* ── Кабельная линия ── */
-var cable = { num: '-', lOd: '-', lObsh: '-' };
-var cableRow = -1;
-for (var i = 0; i < T.length; i++) {
-  if (/Кабельная\s*линия|№\s*КЛ/i.test(T[i].join(' '))) {
-    // следующая строка обычно содержит данные
-    if (i + 1 < T.length) cableRow = i + 1;
-    break;
-  }
-}
-if (cableRow >= 0) {
-  var s = S(cableRow);
-  // Типичная структура после stripLead:
-  // [0] номер КЛ, [1] Uном, [2] L ОД+ТВ, [3] № МКВ, [4] L уд, [5] L общ ...
-  // В реальных паспортах номера часто сдвинуты, поэтому ищем по содержимому
-  for (var ci = 0; ci < s.length; ci++) {
-    var t = (s[ci] || '').trim();
-    if (/^\d{8,}$/.test(t) && cable.num === '-') {
-      cable.num = ph(t);          // № КЛ
-      continue;
-    }
-    if (/^\d{3,5}$/.test(t) && cable.lOd === '-' && parseInt(t) > 500) {
-      cable.lOd = ph(t);          // L ОД+ТВ
-      continue;
-    }
-    if (/^\d{3,5}$/.test(t) && cable.lObsh === '-' && parseInt(t) > 500) {
-      cable.lObsh = ph(t);        // L общ
-      continue;
-    }
-  }
-  // запасной вариант — по известным позициям (если структура стабильная)
-  if (cable.num === '-' && s[0]) cable.num = ph(s[0]);
-  if (cable.lOd === '-' && s[2]) cable.lOd = ph(s[2]);
-  if (cable.lObsh === '-' && s[5]) cable.lObsh = ph(s[5]);
-}
     }
 
     /* ── map to fields ── */
@@ -546,13 +511,9 @@ if (cableRow >= 0) {
       ok: okSlots,
       ks: ks,
       filter: filter,
-      prot: protSlots,
-      cable: cable
+      prot: protSlots
     };
-if (src === 'cable') {
-  v[fid] = clean(cable[f.part] || '-');
-  continue;
-}
+
     for (var fid in template.fields) {
       var f = template.fields[fid];
       var src = f.source;

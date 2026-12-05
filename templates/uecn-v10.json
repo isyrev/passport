@@ -516,9 +516,18 @@
       "slot": 7,
       "part": "priz"
     },
-    "c1": { "source": "cable", "part": "num" },
-"c2": { "source": "cable", "part": "lOd" },
-"c3": { "source": "cable", "part": "lObsh" }
+    "c1": {
+      "source": "cable",
+      "part": "num"
+    },
+    "c2": {
+      "source": "cable",
+      "part": "lOd"
+    },
+    "c3": {
+      "source": "cable",
+      "part": "lObsh"
+    }
   },
   "modes": {
     "epos": {
@@ -860,9 +869,20 @@
           ]
         },
         {
-  "ids": ["c1", "c2", "c3"],
-  "copyCols": [0]
-}
+          "ids": [
+            "c1",
+            "c2",
+            "c3"
+          ],
+          "copyCols": [
+            0
+          ],
+          "prefix": [
+            "",
+            "L-",
+            "Lобщ-"
+          ]
+        }
       ]
     },
     "mm": {
