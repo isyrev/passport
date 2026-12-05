@@ -499,6 +499,48 @@
       }
     }
 
+    /* ── Кабельная линия ──
+       unique cells after strip: label, №КЛ, Uном, L ОД+ТВ, №МКВ, L уд-я, L общ, №бар, Сростки
+       fields: num, lOd, lObsh  (префиксы L- / Lобщ- добавляет UI через row.prefix)
+    */
+    var cable = { num: '-', lOd: '-', lObsh: '-' };
+    var cableRow = findRow(/Кабельная\s*линия/i);
+    if (cableRow >= 0) {
+      // data is usually on the same row or the next one
+      var candidates = [cableRow];
+      if (cableRow + 1 < T.length) candidates.push(cableRow + 1);
+      for (var ci = 0; ci < candidates.length; ci++) {
+        var s = S(candidates[ci]);
+        // skip pure header row (has "№ КЛ" / Uном text)
+        if (s.indexOf('№ КЛ') >= 0 || /Uном/i.test(s.join(' '))) continue;
+        var num = '-', Lraw = '-', LobshRaw = '-';
+        // stable positional layout: [label, num, Unom, L_OD, MKV, L_ud, L_obsh, ...]
+        if (s.length >= 7) {
+          if (/^\d{6,}$/.test(String(s[1] || '').trim())) num = String(s[1]).trim();
+          if (/^\d+[.,‚]?\d*$/.test(String(s[3] || '').trim())) Lraw = String(s[3]).replace('‚', '.').replace(',', '.').trim();
+          if (/^\d+[.,‚]?\d*$/.test(String(s[6] || '').trim())) LobshRaw = String(s[6]).replace('‚', '.').replace(',', '.').trim();
+        }
+        // fallback by scanning values if layout shifted
+        if (num === '-') {
+          for (var j = 0; j < s.length; j++) {
+            var t = (s[j] || '').trim();
+            if (!t || t === '-' || /Кабельная/i.test(t)) continue;
+            if (/^\d{6,}$/.test(t) && num === '-') { num = t; continue; }
+            if (/^\d{2,5}$/.test(t)) {
+              if (Lraw === '-') { Lraw = t; continue; }
+              LobshRaw = t; // last short number tends to be L общ
+            }
+          }
+        }
+        if (num !== '-') {
+          cable.num = ph(num);
+          cable.lOd = Lraw !== '-' ? ph(Lraw) : '-';
+          cable.lObsh = LobshRaw !== '-' ? ph(LobshRaw) : '-';
+          break;
+        }
+      }
+    }
+
     /* ── map to fields ── */
     var sources = {
       komplekt: komplekt,
@@ -511,7 +553,8 @@
       ok: okSlots,
       ks: ks,
       filter: filter,
-      prot: protSlots
+      prot: protSlots,
+      cable: cable
     };
 
     for (var fid in template.fields) {
@@ -540,7 +583,7 @@
         continue;
       }
       if (src === 'mlg' || src === 'sensor' || src === 'ppo' || src === 'gs' ||
-          src === 'gz' || src === 'ms' || src === 'ks' || src === 'filter') {
+          src === 'gz' || src === 'ms' || src === 'ks' || src === 'filter' || src === 'cable') {
         var obj = sources[src] || {};
         v[fid] = clean(obj[f.part] || '-');
         continue;
